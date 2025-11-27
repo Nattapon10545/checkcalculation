@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบคำนวณต้นขั้วเช็ค</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom font for better Thai readability */
+        :root {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        /* Custom styling for the amount fields to ensure alignment and readability */
+        .amount-input {
+            text-align: right;
+            font-weight: 700; /* Bolder */
+            color: #1f2937; /* Gray-800 */
+            transition: all 0.2s; /* Smooth transitions for hover/focus */
+        }
+        /* Style for the input fields */
+        .input-field {
+            background-color: transparent;
+            border: none;
+            border-bottom: 2px solid #e5e7eb; /* Light gray line */
+            padding-right: 0.5rem;
+            transition: border-bottom-color 0.2s;
+        }
+        .input-field:focus {
+            outline: none;
+            border-bottom-color: #3b82f6; /* Blue border on focus */
+        }
+    </style>
+</head>
+<!-- Enhanced background with a subtle gradient -->
+<body class="bg-gradient-to-br from-gray-50 to-indigo-100 min-h-screen p-4 sm:p-8 flex items-center justify-center">
+
+    <!-- Main Card Container: Improved shadow and border -->
+    <div class="w-full max-w-2xl bg-white shadow-2xl rounded-3xl border border-gray-100 p-6 sm:p-10 transform hover:shadow-3xl transition duration-500">
+        <h1 class="text-3xl sm:text-4xl font-black text-indigo-700 mb-2 text-center">
+            ระบบคำนวณต้นขั้วเช็ค
+        </h1>
+        <p class="text-gray-500 mb-8 text-center text-sm sm:text-base">
+            เช็คยอดคงเหลือแบบเรียลไทม์ และยกยอดไปทำรายการรอบถัดไป
+        </p>
+
+        <!-- Ledger/Calculator Form -->
+        <div class="space-y-6">
+
+            <!-- 1. ยอดยกมา (Opening Balance) -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-white rounded-xl shadow-md border-t-4 border-indigo-400">
+                <label for="openingBalance" class="text-lg font-semibold text-indigo-800 mb-1 sm:mb-0 w-full sm:w-1/3">1. ยอดยกมา</label>
+                <div class="w-full sm:w-2/3 flex items-center">
+                    <span class="text-xl text-gray-500 mr-2">฿</span>
+                    <input type="number" id="openingBalance" value="0.00" oninput="calculateBalance()"
+                           class="amount-input input-field w-full text-2xl">
+                </div>
+            </div>
+
+            <!-- Deposit Section Title -->
+            <div class="text-left text-sm font-bold text-gray-600 border-b pb-1">รายการเงินเข้า</div>
+
+            <!-- 2. เงินนำฝาก (Deposits) -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-green-50 rounded-xl shadow-sm hover:shadow-md transition duration-300">
+                <label for="deposit" class="text-lg font-semibold text-green-700 mb-1 sm:mb-0 w-full sm:w-1/3">2. เงินนำฝาก</label>
+                <div class="w-full sm:w-2/3 flex items-center">
+                    <span class="text-xl text-gray-500 mr-2">฿</span>
+                    <input type="number" id="deposit" value="0.00" oninput="calculateBalance()"
+                           class="amount-input input-field w-full text-2xl">
+                </div>
+            </div>
+
+            <!-- ช่องรับเงิน (Receive Money) -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-green-50 rounded-xl shadow-sm hover:shadow-md transition duration-300">
+                <label for="receiveMoney" class="text-lg font-semibold text-green-700 mb-1 sm:mb-0 w-full sm:w-1/3">ช่องรับเงิน</label>
+                <div class="w-full sm:w-2/3 flex items-center">
+                    <span class="text-xl text-gray-500 mr-2">฿</span>
+                    <input type="number" id="receiveMoney" value="0.00" oninput="calculateBalance()"
+                           class="amount-input input-field w-full text-2xl">
+                </div>
+            </div>
+
+            <!-- 3. รวม (Total) - Calculated Output: Highly visible section -->
+            <div class="flex items-center justify-between p-5 bg-yellow-400 rounded-xl border-l-8 border-yellow-600 shadow-xl mt-6 mb-6">
+                <span class="text-xl font-bold text-yellow-900 flex-shrink-0 w-1/3">3. ยอดรวม</span>
+                <span id="totalDisplay" class="amount-input w-2/3 text-3xl sm:text-4xl text-yellow-900 font-extrabold">0.00</span>
+            </div>
+            
+            <!-- Deduction Section Title -->
+            <div class="text-left text-sm font-bold text-gray-600 border-b pb-1 pt-4">รายการเงินออก</div>
+
+            <!-- 4. จ่ายตามเช็ค (Paid by Check) -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-red-50 rounded-xl shadow-sm hover:shadow-md transition duration-300">
+                <label for="checkPayment" class="text-lg font-semibold text-red-700 mb-1 sm:mb-0 w-full sm:w-1/3">4. จ่ายตามเช็ค</label>
+                <div class="w-full sm:w-2/3 flex items-center">
+                    <span class="text-xl text-gray-500 mr-2">฿</span>
+                    <input type="number" id="checkPayment" value="0.00" oninput="calculateBalance()"
+                           class="amount-input input-field w-full text-2xl">
+                </div>
+            </div>
+
+            <!-- 5. ตัดจากบัญชี (Deduction/Withdrawal) -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-red-50 rounded-xl shadow-sm hover:shadow-md transition duration-300">
+                <label for="deduction" class="text-lg font-semibold text-red-700 mb-1 sm:mb-0 w-full sm:w-1/3">5. ตัดจากบัญชี</label>
+                <div class="w-full sm:w-2/3 flex items-center">
+                    <span class="text-xl text-gray-500 mr-2">฿</span>
+                    <input type="number" id="deduction" value="0.00" oninput="calculateBalance()"
+                           class="amount-input input-field w-full text-2xl">
+                </div>
+            </div>
+
+            <!-- 6. ยอดยกไป (Closing Balance) - Final Calculated Output: Most important result -->
+            <div class="flex items-center justify-between p-6 bg-indigo-600 rounded-xl border-l-8 border-white shadow-2xl mt-6">
+                <span class="text-xl sm:text-2xl font-black text-white flex-shrink-0 w-1/3">6. ยอดยกไป</span>
+                <span id="closingBalanceDisplay" class="amount-input w-2/3 text-3xl sm:text-5xl text-white font-extrabold tracking-tight">0.00</span>
+            </div>
+        </div>
+        
+        <!-- Action Button: Gradient and robust hover effect -->
+        <div class="mt-10 text-center">
+            <button onclick="carryForward()" id="carryForwardButton"
+                    class="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-teal-500 to-blue-600 text-white font-black text-lg rounded-full shadow-xl hover:shadow-2xl hover:from-teal-600 hover:to-blue-700 transition duration-300 transform hover:scale-105">
+                <span class="flex items-center justify-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                    คลิกเพื่อ ยกยอดไปรอบถัดไป
+                </span>
+            </button>
+        </div>
+
+        <!-- Status Message Box -->
+        <div id="statusMessage" class="mt-6 text-center text-sm font-medium text-gray-500">
+            ยอดคงเหลือจะถูกคำนวณทันทีที่คุณกรอกตัวเลข
+        </div>
+
+    </div>
+
+    <script>
+        // Function to safely get a numeric value from an input element
+        function getNumber(elementId) {
+            const element = document.getElementById(elementId);
+            let value = 0;
+            if (element.tagName === 'INPUT') {
+                value = element.value;
+            } else {
+                // Remove Thai currency formatting and commas for calculation from display spans
+                const text = element.textContent.replace(/,/g, '');
+                value = text;
+            }
+            // Ensure result is a number, default to 0
+            return parseFloat(value) || 0;
+        }
+
+        // Function to format a number as a Thai currency string
+        function formatCurrency(number) {
+            // Ensure two decimal places for display
+            return number.toLocaleString('th-TH', { 
+                minimumFractionDigits: 2, 
+                maximumFractionDigits: 2 
+            });
+        }
+
+        // Main calculation function
+        function calculateBalance() {
+            // 1. ยอดยกมา
+            const openingBalance = getNumber('openingBalance');
+            
+            // 2. เงินนำฝาก & ช่องรับเงิน
+            const deposit = getNumber('deposit');
+            const receiveMoney = getNumber('receiveMoney');
+            const totalDeposits = deposit + receiveMoney;
+
+            // 4. จ่ายตามเช็ค
+            const checkPayment = getNumber('checkPayment');
+            
+            // 5. ตัดจากบัญชี
+            const deduction = getNumber('deduction');
+
+            // 3. รวม (Total) = 1 + 2 + ช่องรับเงิน
+            const total = openingBalance + totalDeposits;
+
+            // 6. ยอดยกไป (Closing Balance) = 3 - 4 - 5
+            const closingBalance = total - checkPayment - deduction;
+
+            // Update display elements
+            document.getElementById('totalDisplay').textContent = formatCurrency(total);
+            document.getElementById('closingBalanceDisplay').textContent = formatCurrency(closingBalance);
+        }
+
+        // Function to handle the "Carry Forward" action
+        function carryForward() {
+            // Get the current closing balance value for the new opening balance
+            const newOpeningBalance = getNumber('closingBalanceDisplay'); 
+
+            const openingBalanceInput = document.getElementById('openingBalance');
+            const depositInput = document.getElementById('deposit');
+            const receiveMoneyInput = document.getElementById('receiveMoney');
+            const checkPaymentInput = document.getElementById('checkPayment');
+            const deductionInput = document.getElementById('deduction');
+            const statusMessage = document.getElementById('statusMessage');
+
+            // 1. นำยอดยกไป ไปใส่ที่ ยอดยกมา
+            openingBalanceInput.value = newOpeningBalance.toFixed(2);
+            
+            // 2. เคลียร์ช่องรายการนำเข้า/จ่ายออกอื่นๆ
+            depositInput.value = '0.00';
+            receiveMoneyInput.value = '0.00';
+            checkPaymentInput.value = '0.00';
+            deductionInput.value = '0.00';
+
+            // 3. เรียกคำนวณใหม่เพื่ออัปเดต ยอดรวม และ ยอดยกไป
+            calculateBalance();
+
+            // 4. แสดงข้อความสถานะ
+            statusMessage.innerHTML = `<span class="text-green-600 font-extrabold">สำเร็จ!</span> ยอด ${formatCurrency(newOpeningBalance)} ถูกยกไปเป็นยอดยกมาใหม่แล้ว`;
+            
+            // Optional: Scroll to top of the form for better UX
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Initialize calculation on load
+        window.onload = function() {
+            calculateBalance();
+        };
+
+    </script>
+</body>
+</html>
